@@ -1,0 +1,44 @@
+{{- /*
+  Self-hosted video from the page bundle.
+
+      {{< video src="clip.mp4" caption="A short clip" >}}
+      {{< video src="clip.mp4" poster="clip-still.jpg" autoplay="true" >}}
+
+  Native <video controls>: no JavaScript, no player library. For YouTube or
+  Vimeo use Hugo's built-in {{< youtube ID >}} / {{< vimeo ID >}} instead of
+  this — don't reimplement them.
+
+  `autoplay` implies muted + loop + playsinline, the only combination browsers
+  will actually honour without a user gesture.
+*/ -}}
+{{- $src := .Get "src" | default (.Get 0) -}}
+{{- $caption := .Get "caption" -}}
+{{- $autoplay := in (slice "true" "1" "yes") (.Get "autoplay" | default "") -}}
+{{- $r := .Page.Resources.GetMatch $src -}}
+{{- if not $r -}}
+  {{- errorf "video shortcode in %q: no resource named %q in the page bundle" .Page.Path $src -}}
+{{- end -}}
+
+{{- $poster := "" -}}
+{{- with .Get "poster" -}}
+  {{- with $.Page.Resources.GetMatch . -}}
+    {{- $poster = (.Resize "1400x webp q82").RelPermalink -}}
+  {{- else -}}
+    {{- errorf "video shortcode in %q: no poster resource named %q" $.Page.Path . -}}
+  {{- end -}}
+{{- end -}}
+
+<figure class="media-figure{{ if eq (.Get "size") "large" }} wide{{ end }}">
+  <video
+    controls
+    playsinline
+    preload="{{ cond $autoplay "auto" "metadata" }}"
+    {{- with $poster }} poster="{{ . }}"{{ end }}
+    {{- if $autoplay }} autoplay muted loop{{ end }}>
+    <source src="{{ $r.RelPermalink }}" type="{{ $r.MediaType.Type }}">
+    <a href="{{ $r.RelPermalink }}">Download the video</a>
+  </video>
+  {{- with $caption }}
+  <figcaption>{{ . | markdownify }}</figcaption>
+  {{- end }}
+</figure>

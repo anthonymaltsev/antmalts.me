@@ -1,0 +1,86 @@
+{{- /*
+  Image carousel built from a subdirectory of the page bundle.
+
+      {{< carousel dir="waimea" >}}
+
+  Slide order is filename order, so prefix files numerically (01-, 02-, …).
+  Per-image captions come from the page's front-matter `resources` block:
+
+      resources:
+        - src: "waimea/01-jeep.JPG"
+          params:
+            caption: "The Jeep"
+
+  Works with no JavaScript at all: the track is a CSS scroll-snap container,
+  so scrolling and touch swiping are native. The JS layer adds the click
+  zones, keyboard control and the counter, and reveals those controls itself
+  so they never appear inert.
+
+  NOTE: do not nest this inside another shortcode — .Ordinal is scoped per
+  parent, so nested calls can collide and emit duplicate element IDs.
+*/ -}}
+
+{{- $dir := .Get "dir" | default (.Get 0) -}}
+{{- if not $dir -}}
+  {{- errorf "carousel shortcode in %q: missing required `dir` parameter" .Page.Path -}}
+{{- end -}}
+
+{{- $images := .Page.Resources.Match (printf "%s/*" $dir) -}}
+{{- if not $images -}}
+  {{- errorf "carousel shortcode in %q: no images found in bundle subdirectory %q" .Page.Path $dir -}}
+{{- end -}}
+
+{{- $id := printf "carousel-%d" .Ordinal -}}
+{{- $count := len $images -}}
+
+{{- /* Frame shape comes from the first photo, so the common case (a set of
+       same-shape frames) fills the frame edge to edge with no letterboxing,
+       and the click zones sit on the photo rather than beside it. Odd ones
+       out are contain-fitted within that frame. */ -}}
+{{- $first := index $images 0 -}}
+{{- $ar := div (float $first.Width) (float $first.Height) -}}
+
+<div class="carousel" id="{{ $id }}" data-carousel role="group"
+     aria-roledescription="carousel" aria-label="{{ $dir }} photos" tabindex="0"
+     style="--carousel-ar: {{ $ar }}">
+  <div class="carousel-viewport">
+    <ul class="carousel-track" data-carousel-track>
+      {{- range $i, $r := $images }}
+      {{- $img := $r.Resize "1400x webp q82" -}}
+      {{- $small := $r.Resize "700x webp q82" -}}
+      {{- $caption := $r.Params.caption -}}
+      <li class="carousel-slide" id="{{ $id }}-{{ $i }}"
+          role="group" aria-roledescription="slide"
+          aria-label="{{ add $i 1 }} of {{ $count }}">
+        <img
+          src="{{ $img.RelPermalink }}"
+          srcset="{{ $small.RelPermalink }} {{ $small.Width }}w, {{ $img.RelPermalink }} {{ $img.Width }}w"
+          sizes="(min-width: 62rem) 60rem, 100vw"
+          width="{{ $img.Width }}"
+          height="{{ $img.Height }}"
+          alt="{{ $caption | default (printf "Photo %d of %d" (add $i 1) $count) }}"
+          {{ if $i }}loading="lazy"{{ else }}fetchpriority="high"{{ end }}
+          decoding="async">
+        {{- with $caption }}
+        <p class="carousel-caption">{{ . | markdownify }}</p>
+        {{- end }}
+      </li>
+      {{- end }}
+    </ul>
+
+    {{- /* Overlay is sized to the same ratio as the frame, so the zones cover
+           the photo exactly and never the caption below it. The caret is
+           decorative — the button itself carries the label. */}}
+    {{- $caret := `<span class="carousel-caret" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" focusable="false"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` }}
+    <div class="carousel-controls">
+      <button type="button" class="carousel-zone carousel-prev" data-carousel-prev
+              aria-controls="{{ $id }}" aria-label="Previous photo" hidden>{{ $caret | safeHTML }}</button>
+      <button type="button" class="carousel-zone carousel-next" data-carousel-next
+              aria-controls="{{ $id }}" aria-label="Next photo" hidden>{{ $caret | safeHTML }}</button>
+    </div>
+  </div>
+
+  <p class="carousel-counter" data-carousel-counter aria-live="polite" hidden>
+    <span data-carousel-current>1</span> / {{ $count }}
+  </p>
+</div>

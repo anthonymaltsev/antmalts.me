@@ -1,0 +1,637 @@
+/* ==========================================================================
+   antmalts.me — base stylesheet
+   Plain CSS, custom properties, no framework. Light/dark follow the OS.
+   ========================================================================== */
+
+/* --- Fonts -------------------------------------------------------------- */
+/* Atkinson Hyperlegible Next, variable weight 200–800. The roman face is
+   preloaded in <head>; the italic face is declared here but only fetched by
+   the browser on pages that actually render italic text. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-next-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-next-latin-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- Tokens ------------------------------------------------------------- */
+:root {
+  --font-body: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Fluid type: 1rem at 320px up to ~1.125rem on wide screens. */
+  --step-0: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.4rem);
+  --step-2: clamp(1.45rem, 1.3rem + 0.75vw, 1.8rem);
+  --step-3: clamp(1.75rem, 1.5rem + 1.2vw, 2.4rem);
+  --step--1: clamp(0.85rem, 0.82rem + 0.15vw, 0.925rem);
+
+  /* Reading measure: ~71 characters at the body size, inside the 65–75 band.
+     Deliberately in rem, not ch — `ch` is font-relative and resolves against
+     each element's own font-size, so the smaller-text footer came out ~100px
+     narrower than the article body and the columns visibly failed to line up. */
+  --measure: 37.5rem;
+  --leading: 1.7;
+  --space: 1.35rem;
+  --radius: 6px;
+
+  --bg: #fdfdfc;
+  --bg-subtle: #f2f1ee;
+  --bg-inset: #e9e8e4;
+  --fg: #23221f;
+  --fg-muted: #5f5d57;
+  --fg-faint: #86837b;
+  --accent: #8a4b2a;
+  --accent-hover: #a75c34;
+  --border: #dedcd6;
+  --selection: #f3ddc8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16161a;
+    --bg-subtle: #1e1e23;
+    --bg-inset: #26262c;
+    --fg: #e6e4e0;
+    --fg-muted: #a5a29b;
+    --fg-faint: #7d7a73;
+    --accent: #e0a075;
+    --accent-hover: #f0b68f;
+    --border: #33333a;
+    --selection: #4a3826;
+  }
+}
+
+/* --- Reset -------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: var(--leading);
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+img,
+video,
+audio,
+svg {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+  display: block;
+}
+
+/* --- Layout ------------------------------------------------------------- */
+/* One shared measure for header, footer and body content. The measure is
+   applied to `main` itself rather than to each child: centring the children
+   individually needs a `main > *` rule, whose specificity is only (0,0,1) —
+   the `*` counts for nothing — so any later `margin` shorthand (.post-list,
+   figure) silently knocks the centring out. Constraining the parent avoids
+   that, and unlike the grid it previously used, block flow still collapses
+   margins between siblings, so adjacent blocks don't stack their gaps. */
+.site-header,
+.site-footer,
+main {
+  width: min(100% - 2.5rem, var(--measure));
+  margin-inline: auto;
+}
+
+main {
+  flex: 1 0 auto;
+  padding-block: calc(var(--space) * 1.5) calc(var(--space) * 2.5);
+}
+
+/* Opt out of the reading measure, up to a wider cap, still centred on the
+   viewport: the parent is centred, so centring on it centres in the page. */
+main > .wide {
+  --breakout-w: min(100vw - 2.5rem, 60rem);
+  width: var(--breakout-w);
+  margin-inline: calc(50% - var(--breakout-w) / 2);
+}
+
+/* A heading or figure opening a block shouldn't push it away from what's
+   above — the container's own spacing already handles that. */
+.prose > :first-child,
+.home-intro > :first-child,
+.post-header > :first-child {
+  margin-block-start: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 0.6rem 1rem;
+  z-index: 10;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+/* --- Header / footer ---------------------------------------------------- */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding-block: calc(var(--space) * 1.2) var(--space);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-title {
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+  text-decoration: none;
+}
+.site-title:hover {
+  color: var(--accent);
+}
+
+.site-nav {
+  display: flex;
+  gap: 1.25rem;
+}
+.site-nav a {
+  color: var(--fg-muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+.site-nav a:hover {
+  color: var(--accent);
+}
+.site-nav a[aria-current='page'] {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding-block: var(--space) calc(var(--space) * 1.5);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  color: var(--fg-faint);
+  font-size: var(--step--1);
+}
+.site-footer p {
+  margin: 0;
+}
+.site-footer a {
+  color: inherit;
+}
+.site-footer a:hover {
+  color: var(--accent);
+}
+
+/* --- Typography --------------------------------------------------------- */
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-block: calc(var(--space) * 1.25) 0.45em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--step-3);
+  margin-block-start: 0;
+}
+h2 {
+  font-size: var(--step-2);
+}
+h3 {
+  font-size: var(--step-1);
+}
+h4 {
+  font-size: var(--step-0);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+
+p,
+ul,
+ol,
+blockquote,
+pre,
+table {
+  margin-block: 0 var(--space);
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin-block: calc(var(--space) * 2);
+}
+
+blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1.15rem;
+  border-inline-start: 3px solid var(--border);
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+.prose ul,
+.prose ol {
+  padding-inline-start: 1.4rem;
+}
+.prose li {
+  margin-block: 0.35rem;
+}
+.prose li::marker {
+  color: var(--fg-faint);
+}
+
+.prose img {
+  border-radius: var(--radius);
+  margin-block: var(--space);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--step--1);
+}
+th,
+td {
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  font-weight: 700;
+}
+
+/* --- Code --------------------------------------------------------------- */
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+:not(pre) > code {
+  background: var(--bg-inset);
+  padding: 0.15em 0.38em;
+  border-radius: 4px;
+  word-break: break-word;
+}
+
+pre {
+  padding: var(--space);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  line-height: 1.55;
+  tab-size: 4;
+}
+pre code {
+  font-size: 0.85em;
+}
+
+/* Chroma sets its own background; keep it in step with the page surfaces. */
+.highlight pre.chroma,
+pre.chroma {
+  background: var(--bg-subtle) !important;
+}
+
+/* --- Post listings ------------------------------------------------------ */
+.page-header {
+  margin-bottom: calc(var(--space) * 1.5);
+}
+
+.post-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.post-card {
+  padding-block: calc(var(--space) * 1.2);
+  border-bottom: 1px solid var(--border);
+}
+.post-card:first-child {
+  padding-block-start: 0;
+}
+.post-card h2 {
+  margin-block: 0 0.35rem;
+  font-size: var(--step-1);
+}
+.post-card h2 a {
+  color: var(--fg);
+  text-decoration: none;
+}
+.post-card h2 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.post-summary {
+  margin-block: 0.5rem 0;
+  color: var(--fg-muted);
+}
+
+.post-meta {
+  margin-block: 0;
+  color: var(--fg-faint);
+  font-size: var(--step--1);
+}
+
+.post-header {
+  margin-bottom: calc(var(--space) * 1.3);
+}
+.post-header .post-meta {
+  margin-block-start: 0.6rem;
+}
+
+/* --- Tags --------------------------------------------------------------- */
+.tag-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin-block: 0.6rem 0;
+}
+
+.tag {
+  display: inline-block;
+  font-size: var(--step--1);
+  line-height: 1.4;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+.tag:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: calc(var(--space) * 1.5);
+}
+
+.tag-chip {
+  font: inherit;
+  font-size: var(--step--1);
+  cursor: pointer;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--fg-muted);
+}
+.tag-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.tag-chip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+.tag-count {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+.tag-chip[aria-pressed='true'] .tag-count {
+  opacity: 0.8;
+}
+
+.filter-empty {
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+/* Taxonomy term cloud on /tags/ */
+.term-cloud {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* --- Post navigation ---------------------------------------------------- */
+.post-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space);
+  margin-block-start: calc(var(--space) * 1.8);
+  padding-block-start: var(--space);
+  border-top: 1px solid var(--border);
+  font-size: var(--step--1);
+}
+.post-nav-next {
+  text-align: right;
+}
+.post-nav-label {
+  display: block;
+  color: var(--fg-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 0.8em;
+}
+.post-nav a {
+  color: var(--fg);
+  text-decoration: none;
+  font-weight: 500;
+}
+.post-nav a:hover {
+  color: var(--accent);
+}
+
+/* --- Home --------------------------------------------------------------- */
+.home-intro h1 {
+  margin-block-end: 0.4em;
+}
+
+.social-links {
+  list-style: none;
+  display: flex;
+  gap: 1rem;
+  padding: 0;
+  margin-block: calc(var(--space) * 1.1) calc(var(--space) * 1.1);
+}
+.social-links a {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--fg-muted);
+  background: var(--bg-subtle);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.social-links a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.home-posts h2 {
+  font-size: var(--step-1);
+  padding-block-end: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  margin-block-end: var(--space);
+}
+.more-link {
+  font-weight: 500;
+  text-decoration: none;
+}
+.more-link:hover {
+  text-decoration: underline;
+}
+
+/* --- Figures / captions ------------------------------------------------- */
+figure {
+  margin: calc(var(--space) * 1.15) 0;
+}
+figcaption {
+  margin-block-start: 0.55rem;
+  font-size: var(--step--1);
+  color: var(--fg-faint);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* --- Editorial note ----------------------------------------------------- */
+/* An aside added to a post after publication. Tinted and rule-marked so it
+   reads as separate from the post's own voice. */
+.post-note {
+  margin-block: 0 calc(var(--space) * 1.5);
+  padding: calc(var(--space) * 0.85) var(--space);
+  background: var(--bg-subtle);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--fg-muted);
+  font-size: var(--step--1);
+}
+.post-note > :first-child {
+  margin-block-start: 0;
+}
+.post-note > :last-child {
+  margin-block-end: 0;
+}
+.post-note strong {
+  color: var(--fg);
+}
+
+/* Native audio/video players — no JS, no player library. */
+.media-figure {
+  margin-block: calc(var(--space) * 1.5);
+}
+.media-figure audio {
+  width: 100%;
+  display: block;
+}
+.media-figure video {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+}
+
+/* A `size="large"` figure is emitted inside .prose, so it can't use the grid
+   breakout above. Widen it past the measure with symmetric negative margins:
+   its container is already centred, so centring on the container centres it
+   in the viewport too. */
+.prose .wide {
+  --breakout: min(100vw - 2.5rem, 60rem);
+  width: var(--breakout);
+  margin-inline: calc(50% - var(--breakout) / 2);
+}
+
+/* --- 404 ---------------------------------------------------------------- */
+.notfound {
+  text-align: center;
+  padding-block: calc(var(--space) * 3);
+}

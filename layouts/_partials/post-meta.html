@@ -1,0 +1,15 @@
+<p class="post-meta">
+  {{- with .Date }}
+  <time datetime="{{ .Format "2006-01-02" }}">{{ .Format "January 2, 2006" }}</time>
+  {{- end }}
+  {{- with .ReadingTime }} · {{ . }} min read{{ end }}
+</p>
+{{- with .Params.tags }}
+{{/* Tags link back to the blog index with the filter pre-applied via the hash —
+     there are no per-tag pages. */}}
+<ul class="tag-list">
+  {{- range . }}
+  <li><a class="tag" href="{{ (printf "/blog/#%s" (. | urlize)) | relURL }}">{{ . }}</a></li>
+  {{- end }}
+</ul>
+{{- end }}

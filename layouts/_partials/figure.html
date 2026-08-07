@@ -1,0 +1,36 @@
+{{- /*
+  Renders one processed image as a <figure>. Shared by the `image` shortcode
+  and any template that needs the same treatment.
+
+  Params: page, src, caption, alt, large (bool)
+*/ -}}
+{{- $page := .page -}}
+{{- $src := .src -}}
+{{- $caption := .caption -}}
+{{- $alt := .alt | default .caption -}}
+{{- $large := .large | default false -}}
+
+{{- $r := $page.Resources.GetMatch $src -}}
+{{- if not $r -}}
+  {{- errorf "figure: no resource named %q in page bundle %q" $src $page.Path -}}
+{{- end -}}
+
+{{- $maxw := cond $large 1600 1200 -}}
+{{- $w := cond (lt $r.Width $maxw) $r.Width $maxw -}}
+{{- $img := $r.Resize (printf "%dx webp q82" $w) -}}
+{{- $half := $img.Resize (printf "%dx webp q82" (div $img.Width 2)) -}}
+
+<figure{{ if $large }} class="wide"{{ end }}>
+  <img
+    src="{{ $img.RelPermalink }}"
+    srcset="{{ $half.RelPermalink }} {{ $half.Width }}w, {{ $img.RelPermalink }} {{ $img.Width }}w"
+    sizes="{{ cond $large "(min-width: 62rem) 60rem, 100vw" "(min-width: 46rem) 44rem, 100vw" }}"
+    width="{{ $img.Width }}"
+    height="{{ $img.Height }}"
+    alt="{{ $alt }}"
+    loading="lazy"
+    decoding="async">
+  {{- with $caption }}
+  <figcaption>{{ . | markdownify }}</figcaption>
+  {{- end }}
+</figure>

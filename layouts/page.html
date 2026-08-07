@@ -1,0 +1,19 @@
+{{ define "main" }}
+<article class="post">
+  <header class="post-header">
+    <h1>{{ .Title }}</h1>
+    {{ partial "post-meta.html" . }}
+  </header>
+
+  <div class="prose">
+    {{ .Content }}
+  </div>
+</article>
+
+{{ partial "post-nav.html" . }}
+{{ end }}
+
+{{ define "scripts" }}
+{{/* Carousel JS ships only on pages that actually use the shortcode. */}}
+{{ if .HasShortcode "carousel" }}{{ partial "carousel-script.html" . }}{{ end }}
+{{ end }}

@@ -1,0 +1,22 @@
+{{- /*
+  Self-hosted audio from the page bundle.
+
+      {{< audio src="say_yes.mp3" caption="Say Yes - Elliott Smith" >}}
+
+  Native <audio controls>: no JavaScript, no player library.
+*/ -}}
+{{- $src := .Get "src" | default (.Get 0) -}}
+{{- $caption := .Get "caption" -}}
+{{- $r := .Page.Resources.GetMatch $src -}}
+{{- if not $r -}}
+  {{- errorf "audio shortcode in %q: no resource named %q in the page bundle" .Page.Path $src -}}
+{{- end -}}
+
+<figure class="media-figure">
+  <audio controls preload="metadata" src="{{ $r.RelPermalink }}">
+    <a href="{{ $r.RelPermalink }}">Download the audio</a>
+  </audio>
+  {{- with $caption }}
+  <figcaption>{{ . | markdownify }}</figcaption>
+  {{- end }}
+</figure>

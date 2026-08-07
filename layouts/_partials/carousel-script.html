@@ -1,0 +1,7 @@
+{{- $js := resources.Get "js/carousel.js" }}
+{{- if hugo.IsProduction }}
+  {{- $js = $js | minify | fingerprint "sha256" }}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+{{- else }}
+  <script src="{{ $js.RelPermalink }}" defer></script>
+{{- end }}

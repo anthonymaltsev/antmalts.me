@@ -1,0 +1,19 @@
+{
+  // antmalts.me — Cloudflare Workers with static assets.
+  //
+  // There is deliberately no "main" entry: with assets but no Worker script,
+  // Cloudflare serves the built files directly from its edge and no Worker
+  // code runs per request. Nothing here needs server-side logic.
+  //
+  // Build command:  hugo --minify
+  // Deploy command: npx wrangler deploy   (the Workers Builds default)
+  "name": "antmalts-me",
+  "compatibility_date": "2026-08-06",
+  "assets": {
+    // Hugo's output directory.
+    "directory": "public",
+    // Serve /404.html with a 404 status for unmatched paths, rather than
+    // Cloudflare's generic error page.
+    "not_found_handling": "404-page"
+  }
+}

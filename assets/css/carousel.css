@@ -1,0 +1,279 @@
+/* Carousel — loaded only on pages that use the shortcode (.HasShortcode). */
+
+.carousel {
+  /* Aspect ratio of the first photo, as a bare number so it can be used both
+     in `aspect-ratio` and in the width calc below. Set inline per carousel. */
+  --carousel-ar: 1.5;
+  margin-block: calc(var(--space) * 1.25);
+}
+
+/* Photos deserve more room than the reading measure. Same breakout technique
+   as .prose .wide: the container is centred, so centring on it centres in the
+   viewport.
+
+   The third term caps the carousel by *height*: rather than letting a tall
+   frame overflow a short window, shrink the whole carousel so the photo still
+   fits. Capping height instead (max-height + aspect-ratio) is what the earlier
+   version did, and it broke alignment — the box's width shrank to preserve the
+   ratio while `left: 0` held it against the left edge, so the entire shortfall
+   came off the right and the right-hand caret ended up sitting on the photo. */
+.prose .carousel {
+  --breakout: min(100vw - 2.5rem, 60rem, 82vh * var(--carousel-ar));
+  width: var(--breakout);
+  margin-inline: calc(50% - var(--breakout) / 2);
+}
+
+/* Round the width down to a whole pixel. The vw/vh terms above routinely
+   resolve to a fraction (e.g. 939.656px); every slide boundary is then
+   fractional too, while the browser rounds scrollLeft to a whole pixel. The
+   leftover — measured at 0.31px — is a slice of the neighbouring photo stuck
+   to the left edge. Integral widths make every snap position exact. */
+@supports (width: round(down, 3.5px, 1px)) {
+  .prose .carousel {
+    --breakout: round(
+      down,
+      min(100vw - 2.5rem, 60rem, 82vh * var(--carousel-ar)),
+      1px
+    );
+  }
+}
+
+/* The carousel is a <ul> of <li>s carrying <img>s, so the prose rules for
+   lists and images apply to it and knock everything out of alignment:
+   `.prose ul` padding indents the track 1.4rem, and `.prose img` margin pushes
+   each photo 1.62rem down inside its slide, so the photo no longer lines up
+   with the controls overlay. These resets need .prose-level specificity to
+   win, hence the prefix. */
+.prose .carousel-track {
+  padding: 0;
+  margin: 0;
+}
+.prose .carousel-slide {
+  margin: 0;
+}
+.prose .carousel-slide img {
+  margin: 0;
+}
+
+.carousel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: var(--radius);
+}
+
+.carousel-viewport {
+  position: relative;
+}
+
+.carousel-track {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  /* Belt and braces for the rounding above: with a gutter between slides, any
+     residual sub-pixel drift exposes a hair of page background rather than a
+     strip of the adjacent photo. Only visible mid-scroll. */
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  /* Hide the scrollbar; the counter and click zones are the affordance. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+}
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-track {
+    scroll-behavior: auto;
+  }
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  min-width: 0;
+}
+
+/* Every frame is the same shape, so the track never reflows between slides
+   and the controls overlay can line up with the photo exactly. */
+.carousel-slide img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--carousel-ar);
+  object-fit: contain;
+  background: var(--bg-subtle);
+  border-radius: var(--radius);
+}
+
+.carousel-caption {
+  margin-block: 0.6rem 0;
+  font-size: var(--step--1);
+  color: var(--fg-faint);
+  text-align: center;
+  text-wrap: pretty;
+  padding-inline: 0.5rem;
+}
+
+/* Overlay matching the photo's box exactly: same width as the viewport, same
+   aspect ratio, pinned to the top. Captions sit below it and stay selectable. */
+.carousel-controls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: var(--carousel-ar);
+  pointer-events: none; /* the middle third stays inert */
+}
+
+/* Left and right thirds of the image advance the carousel. The middle third
+   is deliberately left alone so the photo can still be inspected or opened. */
+.carousel-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 33.333%;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  background: transparent;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.carousel-prev {
+  left: 0;
+}
+.carousel-next {
+  right: 0;
+}
+
+.carousel-zone:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: var(--radius);
+}
+.carousel-zone[disabled] {
+  cursor: default;
+}
+
+/* Standing caret, always visible — hover alone is no affordance on touch,
+   where most swiping happens. Dark disc + white stroke so it reads against
+   any part of a photo, light or dark. Sits above the ::after tint. */
+.carousel-caret {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: clamp(2.1rem, 1.4rem + 2.2vw, 2.75rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff;
+  /* A translucent dark disc disappears against dark parts of a photo, so pair
+     it with a light ring and a shadow on the stroke — between them the control
+     stays legible whatever it happens to be sitting on. */
+  background: rgb(0 0 0 / 48%);
+  border: 1px solid rgb(255 255 255 / 30%);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 28%);
+  opacity: 0.85;
+  /* colour and border transition alongside the background — animating only the
+     background made the chevron switch instantly and disappear against the
+     half-transitioned disc for a moment. */
+  transition: opacity 0.18s ease, background-color 0.18s ease,
+    border-color 0.18s ease, color 0.18s ease, scale 0.18s ease;
+}
+.carousel-caret svg {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
+}
+.carousel-prev .carousel-caret {
+  left: clamp(0.5rem, 1.6vw, 1rem);
+}
+.carousel-next .carousel-caret {
+  right: clamp(0.5rem, 1.6vw, 1rem);
+  rotate: 180deg;
+}
+
+/* Interaction states for the default, on-photo variant.
+   Every interactive state is guarded with :not([disabled]) rather than relying
+   on a later rule to undo it. A disabled <button> still matches :hover in
+   browsers, so an unguarded hover rule lights up the caret at the first and
+   last slide where there is nothing to go to. */
+.carousel-zone:not([disabled]):hover .carousel-caret,
+.carousel-zone:not([disabled]):focus-visible .carousel-caret {
+  opacity: 1;
+  background: rgb(0 0 0 / 68%);
+  scale: 1.07;
+}
+.carousel-zone:not([disabled]):active .carousel-caret {
+  scale: 0.95;
+}
+
+/* At either end the zone is disabled, so drop its caret entirely — the
+   remaining one shows which way the carousel can still go. */
+.carousel-zone[disabled] .carousel-caret {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: none) {
+  /* No hover state to discover on touch: keep the carets plainly visible. */
+  .carousel-caret {
+    opacity: 0.9;
+  }
+}
+
+/* Once the window is wide enough to clear the 60rem photo, move the carets
+   out into the margin so nothing sits on top of the picture. The caret stays
+   a child of its button, so it remains part of the same hit target.
+   At 70rem the margin is (1120 − 960) / 2 = 80px per side; the caret needs 52.
+
+   ORDER MATTERS: this block must stay below the on-photo hover rules above.
+   They share specificity, so source order decides the winner. With this block
+   placed first, the on-photo `background: rgb(0 0 0 / 68%)` overrode the
+   inverted fill while `color: var(--bg)` still applied — a near-black chevron
+   on a near-black disc in dark mode, i.e. an invisible caret on hover. */
+@media (min-width: 70rem) {
+  .carousel-prev .carousel-caret {
+    left: -3.25rem;
+  }
+  .carousel-next .carousel-caret {
+    right: -3.25rem;
+  }
+
+  /* Off the photo it should read as page furniture, not an image overlay. */
+  .carousel-caret {
+    color: var(--fg-muted);
+    background: var(--bg-subtle);
+    border-color: var(--border);
+    box-shadow: none;
+    opacity: 1;
+  }
+  .carousel-caret svg {
+    filter: none;
+  }
+  /* Straight inversion rather than the accent fill: off the photo the caret is
+     page furniture, and a solid orange disc read as a state change rather than
+     a hover. Ink-on-paper flips to paper-on-ink, contrast stays maximal in
+     both colour schemes. */
+  .carousel-zone:not([disabled]):hover .carousel-caret,
+  .carousel-zone:not([disabled]):focus-visible .carousel-caret {
+    color: var(--bg);
+    background: var(--fg);
+    border-color: var(--fg);
+    opacity: 1;
+  }
+}
+
+.carousel-counter {
+  margin-block: 0.7rem 0;
+  text-align: center;
+  font-size: var(--step--1);
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}

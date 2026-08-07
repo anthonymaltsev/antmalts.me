@@ -1,0 +1,74 @@
+baseURL = "https://antmalts.me/"
+locale = "en-us"
+title = "Anthony Maltsev"
+copyright = "Anthony Maltsev"
+
+enableRobotsTXT = true
+enableGitInfo = false
+
+# Trailing-slash URLs (/posts/who-cookies/) match Cloudflare Workers' static-asset
+# routing defaults, so no redirect hop on every page load.
+[params]
+  # Used for <html lang>. A plain param rather than site.Language.Locale, which
+  # only exists in Hugo 0.158+ — Cloudflare's build image ships an older Hugo by
+  # default, and the templated version fails the build outright there.
+  htmlLang = "en-US"
+  description = "Anthony Maltsev's personal site — writing about travel, photography, code, and the occasional cookie recipe."
+  author = "Anthony Maltsev"
+  email = "ant@antmalts.me"
+  github = "https://github.com/anthonymaltsev"
+  linkedin = "https://linkedin.com/in/anthony-maltsev"
+  instagram = "https://instagram.com/bug_milkshakes"
+
+[menus]
+  [[menus.main]]
+    name = "Blog"
+    pageRef = "/blog"
+    weight = 10
+
+# Taxonomies are disabled deliberately. Tags exist only as front matter, driving
+# the client-side filter on /blog/ — there are no /tags/ or /tags/<term>/ pages.
+# An empty table switches off the tags/categories defaults.
+[taxonomies]
+
+# Don't copy raw page-bundle originals into public/. Only the processed webp
+# derivatives (and directly-linked files like audio) get published — otherwise
+# every multi-megabyte source photo ships alongside its optimised version.
+[[cascade]]
+  [cascade.target]
+    path = "/**"
+  [cascade.build]
+    publishResources = false
+
+[markup]
+  [markup.goldmark.renderer]
+    # Required: the migrated posts contain inline HTML (links, entities).
+    unsafe = true
+  [markup.goldmark.parser]
+    wrapStandAloneImageWithinParagraph = false
+  [markup.highlight]
+    # Class-based output so a single stylesheet can carry both light and dark
+    # Chroma palettes behind prefers-color-scheme. Zero JS, all build-time.
+    noClasses = false
+    lineNos = false
+    tabWidth = 4
+    guessSyntax = true
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 4
+
+[imaging]
+  # Higher quality than Hugo's default 75 — these are photographs.
+  quality = 82
+  resampleFilter = "Lanczos"
+
+[minify]
+  [minify.tdewolff.html]
+    keepQuotes = true
+
+[services.rss]
+  limit = 20
+
+[outputs]
+  home = ["html", "rss"]
+  section = ["html", "rss"]

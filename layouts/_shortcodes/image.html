@@ -1,0 +1,16 @@
+{{- /*
+  Single image from the page bundle, processed to webp with explicit
+  width/height so nothing shifts as it loads.
+
+    {{< image src="peter.jpg" caption="Peter standing on a canyon edge." >}}
+    {{< image src="haena_1.JPG" caption="Hanakapi'ai beach" size="large" >}}
+
+  size="large" lets the image break out past the reading measure.
+*/ -}}
+{{- partial "figure.html" (dict
+  "page" .Page
+  "src" (.Get "src" | default (.Get 0))
+  "caption" (.Get "caption")
+  "alt" (.Get "alt")
+  "large" (eq (.Get "size") "large")
+) -}}

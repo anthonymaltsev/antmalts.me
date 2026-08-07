@@ -1,0 +1,36 @@
+{{ define "main" }}
+<div class="page-header">
+  <h1>{{ .Title }}</h1>
+  {{ with .Content }}<div class="prose">{{ . }}</div>{{ end }}
+</div>
+
+{{ $posts := .RegularPagesRecursive }}
+
+{{/* Tag list is derived from front matter, not from a taxonomy — there are no
+     /tags/ pages. Filtering happens client-side on this page only. */}}
+{{ $all := slice }}
+{{ range $posts }}{{ with .Params.tags }}{{ $all = $all | append . }}{{ end }}{{ end }}
+{{ $tags := $all | uniq | sort }}
+
+{{ with $tags }}
+<div class="tag-filter" data-tag-filter hidden>
+  <button type="button" class="tag-chip" data-tag="all" aria-pressed="true">All</button>
+  {{- range . }}
+  <button type="button" class="tag-chip" data-tag="{{ . | urlize }}" aria-pressed="false">
+    {{ . }} <span class="tag-count">{{ len (where $posts "Params.tags" "intersect" (slice .)) }}</span>
+  </button>
+  {{- end }}
+</div>
+<p class="filter-empty" data-filter-empty hidden>No posts with that tag.</p>
+{{ end }}
+
+<ul class="post-list" data-post-list>
+  {{- range $posts }}
+  {{ partial "post-card.html" . }}
+  {{- end }}
+</ul>
+{{ end }}
+
+{{ define "scripts" }}
+{{ partial "tag-filter-script.html" . }}
+{{ end }}

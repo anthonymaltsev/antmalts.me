@@ -1,0 +1,80 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+{{- $title := cond .IsHome site.Title (printf "%s · %s" .Title site.Title) }}
+{{- $description := "" }}
+{{- with .Description }}{{ $description = . }}
+{{- else }}{{ with .Summary }}{{ $description = (. | plainify | truncate 160) }}
+{{- else }}{{ $description = site.Params.description }}{{ end }}{{ end }}
+
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $description }}">
+{{- with site.Params.author }}<meta name="author" content="{{ . }}">{{ end }}
+<link rel="canonical" href="{{ .Permalink }}">
+
+{{/* Preload only the roman face. The italic @font-face is declared but the
+     browser fetches it lazily, and only on pages that actually render italics. */}}
+<link rel="preload" href="{{ "fonts/atkinson-hyperlegible-next-latin.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+
+{{/* One stylesheet per page shape: base + Chroma, plus the carousel rules only
+     where a carousel actually appears. The two variants need distinct target
+     paths — resources.Concat caches on the target name, so reusing one name for
+     different content would serve whichever bundle was built first. */}}
+{{- $parts := slice (resources.Get "css/main.css") (resources.Get "css/chroma.css") }}
+{{- $target := "css/bundle.css" }}
+{{- if and .IsPage (.HasShortcode "carousel") }}
+  {{- $parts = $parts | append (resources.Get "css/carousel.css") }}
+  {{- $target = "css/bundle-carousel.css" }}
+{{- end }}
+{{- $css := $parts | resources.Concat $target }}
+{{- if hugo.IsProduction }}
+  {{- $css = $css | minify | fingerprint "sha256" }}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- else }}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+{{- end }}
+
+{{/* --- Open Graph --- */}}
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:title" content="{{ cond .IsHome site.Title .Title }}">
+<meta property="og:description" content="{{ $description }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:type" content="{{ cond .IsPage "article" "website" }}">
+{{- if and .IsPage .Date }}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+{{- range .Params.tags }}
+<meta property="article:tag" content="{{ . }}">
+{{- end }}
+{{- end }}
+
+{{/* Social preview image: an explicit `cover` in front matter (which may point
+     into a subdirectory of the bundle), else a cover.* at the bundle root,
+     else the site-wide default. */}}
+{{- $og := "" }}
+{{- $cover := "" }}
+{{- with .Params.cover }}
+  {{- $cover = $.Resources.GetMatch . }}
+  {{- if not $cover }}
+    {{- errorf "page %q: cover %q is not a resource in the page bundle" $.Path . }}
+  {{- end }}
+{{- else }}
+  {{- $cover = .Resources.GetMatch "{cover,cover.*}" }}
+{{- end }}
+{{- with $cover }}
+  {{- with (.Resize "1200x630 webp q85 Center") }}{{ $og = .Permalink }}{{ end }}
+{{- else }}
+  {{- with resources.Get "img/og-default.jpg" }}{{ $og = .Permalink }}{{ end }}
+{{- end }}
+{{- with $og }}
+<meta property="og:image" content="{{ . }}">
+<meta name="twitter:card" content="summary_large_image">
+{{- else }}
+<meta name="twitter:card" content="summary">
+{{- end }}
+<meta name="twitter:title" content="{{ cond .IsHome site.Title .Title }}">
+<meta name="twitter:description" content="{{ $description }}">
+
+{{- with .OutputFormats.Get "rss" }}
+<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Title }}">
+{{- end }}
+<link rel="icon" href="{{ "favicon.png" | relURL }}" type="image/png">

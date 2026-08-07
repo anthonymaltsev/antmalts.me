@@ -1,0 +1,11 @@
+{{/* One entry in a post listing. `data-tags` drives the client-side filter on
+     /posts/ — values are urlized so they match the filter buttons exactly. */}}
+{{- $tags := slice }}
+{{- range .Params.tags }}{{ $tags = $tags | append (. | urlize) }}{{ end }}
+<li class="post-card" data-tags="{{ delimit $tags " " }}">
+  <article>
+    <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+    {{ partial "post-meta.html" . }}
+    <p class="post-summary">{{ .Summary | plainify | truncate 200 }}</p>
+  </article>
+</li>

@@ -1,0 +1,11 @@
+{{- /*
+  An editorial aside — a note added to a post after the fact, visually
+  distinct from the post's own writing.
+
+      {{< note >}}
+      **A note from 2026.** ...
+      {{< /note >}}
+*/ -}}
+<aside class="post-note">
+  {{ .Inner | markdownify }}
+</aside>
